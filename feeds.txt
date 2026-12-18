@@ -1,0 +1,4 @@
+# one feed url per line
+https://hnrss.org/frontpage
+https://feeds.bbci.co.uk/news/world/rss.xml
+https://blog.python.org/feeds/posts/default?alt=rss
