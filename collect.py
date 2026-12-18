@@ -7,7 +7,10 @@ Usage:
 """
 import argparse
 import csv
+import html
+import re
 import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -15,17 +18,27 @@ from email.utils import parsedate_to_datetime
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
-def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "rss-feed-collector/1.0"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.read()
+def fetch(url, tries=3):
+    # some feeds drop the first connection, retry a couple times
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "rss-feed-collector/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.read()
+        except Exception as e:
+            last = e
+            time.sleep(2 * (i + 1))
+    raise last
 
 
 def text(el, tag):
     child = el.find(tag)
     if child is None or child.text is None:
         return ""
-    return child.text.strip()
+    # summaries often contain html tags, strip them for csv
+    cleaned = re.sub(r"<[^>]+>", " ", child.text)
+    return " ".join(html.unescape(cleaned).split())
 
 
 def parse_date(raw):
